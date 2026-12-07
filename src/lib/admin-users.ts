@@ -92,6 +92,75 @@ export async function logAdminLogin(
   );
 }
 
+export type LoginLogEntry = {
+  id: string;
+  username: string;
+  success: boolean;
+  ip: string | null;
+  userAgent: string | null;
+  createdAt: string;
+};
+
+export async function getLoginLog(limit = 200): Promise<LoginLogEntry[]> {
+  const result = await query<{
+    id: string;
+    username: string;
+    success: boolean;
+    ip: string | null;
+    user_agent: string | null;
+    created_at: string;
+  }>(
+    "SELECT id, username, success, ip, user_agent, created_at FROM admin_login_log ORDER BY created_at DESC LIMIT $1",
+    [limit]
+  );
+  return result.rows.map((r) => ({
+    id: r.id,
+    username: r.username,
+    success: r.success,
+    ip: r.ip,
+    userAgent: r.user_agent,
+    createdAt: r.created_at,
+  }));
+}
+
+export type StatusChangeEntry = {
+  id: string;
+  orderId: string;
+  customer: string;
+  status: string;
+  note: string;
+  createdAt: string;
+};
+
+/** Order status-change notes across all orders, newest first — the site's
+ *  "what changed" audit trail. */
+export async function getStatusChangeLog(limit = 200): Promise<StatusChangeEntry[]> {
+  const result = await query<{
+    id: string;
+    order_id: string;
+    first_name: string;
+    last_name: string;
+    status: string;
+    note: string;
+    created_at: string;
+  }>(
+    `SELECT n.id, n.order_id, o.first_name, o.last_name, n.status, n.note, n.created_at
+     FROM order_status_notes n
+     JOIN orders o ON o.id = n.order_id
+     ORDER BY n.created_at DESC
+     LIMIT $1`,
+    [limit]
+  );
+  return result.rows.map((r) => ({
+    id: r.id,
+    orderId: r.order_id,
+    customer: `${r.first_name} ${r.last_name}`,
+    status: r.status,
+    note: r.note,
+    createdAt: r.created_at,
+  }));
+}
+
 export async function adminUserExists(username: string): Promise<boolean> {
   const result = await query(
     "SELECT 1 FROM admin_users WHERE username = $1",

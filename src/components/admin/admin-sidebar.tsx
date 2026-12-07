@@ -92,7 +92,7 @@ export function AdminSidebar({
           />
         </Link>
         <div className="flex items-center gap-2">
-          <UserMenu name={userName ?? "Admin"} />
+          <UserMenu name={userName ?? "Admin"} isMaster={isMaster} />
           <ThemeToggle />
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <button
@@ -171,7 +171,7 @@ export function AdminSidebar({
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
-          <UserMenu name={userName ?? "Admin"} />
+          <UserMenu name={userName ?? "Admin"} isMaster={isMaster} />
           <ThemeToggle />
         </div>
       </header>

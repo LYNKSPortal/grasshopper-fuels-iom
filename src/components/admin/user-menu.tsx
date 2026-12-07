@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Loader2, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, Loader2, LogOut, ScrollText, UserRound } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function UserMenu({ name }: { name: string }) {
+export function UserMenu({ name, isMaster }: { name: string; isMaster?: boolean }) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [displayName, setDisplayName] = useState(name);
@@ -81,6 +81,12 @@ export function UserMenu({ name }: { name: string }) {
             <UserRound className="h-4 w-4" />
             Edit Details
           </DropdownMenuItem>
+          {isMaster && (
+            <DropdownMenuItem onClick={() => router.push("/admin/logs")}>
+              <ScrollText className="h-4 w-4" />
+              Logs
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem variant="destructive" onClick={handleLogout}>
             <LogOut className="h-4 w-4" />
             Log Out
