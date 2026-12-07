@@ -4,9 +4,10 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Boxes, CheckCircle2, Gift, LogOut, Menu, PackageSearch, Users } from "lucide-react";
+import { Boxes, CheckCircle2, Gift, LogOut, Menu, PackageSearch, UserCog, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/admin/theme-toggle";
+import { UserMenu } from "@/components/admin/user-menu";
 import {
   Sheet,
   SheetClose,
@@ -21,18 +22,21 @@ const navItems = [
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/gift-cards", label: "Gift Cards", icon: Gift },
   { href: "/admin/stock", label: "Stock", icon: Boxes },
+  { href: "/admin/users", label: "Users", icon: UserCog, masterOnly: true },
 ];
 
 function NavLinks({
   pathname,
   onNavigate,
+  isMaster,
 }: {
   pathname: string;
   onNavigate?: () => void;
+  isMaster?: boolean;
 }) {
   return (
     <>
-      {navItems.map((item) => {
+      {navItems.filter((item) => !item.masterOnly || isMaster).map((item) => {
         const isActive = pathname.startsWith(item.href);
         return (
           <Link
@@ -55,10 +59,17 @@ function NavLinks({
   );
 }
 
-export function AdminSidebar() {
+export function AdminSidebar({
+  userName,
+  userRole,
+}: {
+  userName?: string | null;
+  userRole?: "master" | "admin" | null;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const isMaster = userRole !== "admin";
 
   async function handleLogout() {
     await fetch("/api/admin/logout", { method: "POST" });
@@ -81,6 +92,7 @@ export function AdminSidebar() {
           />
         </Link>
         <div className="flex items-center gap-2">
+          <UserMenu name={userName ?? "Admin"} />
           <ThemeToggle />
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <button
@@ -99,7 +111,7 @@ export function AdminSidebar() {
               </SheetHeader>
 
               <nav className="flex flex-1 flex-col gap-1 p-3">
-                {navItems.map((item) => {
+                {navItems.filter((item) => !item.masterOnly || isMaster).map((item) => {
                   const isActive = pathname.startsWith(item.href);
                   return (
                     <SheetClose
@@ -155,19 +167,12 @@ export function AdminSidebar() {
         </Link>
 
         <nav className="flex flex-1 items-center gap-1">
-          <NavLinks pathname={pathname} />
+          <NavLinks pathname={pathname} isMaster={isMaster} />
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
+          <UserMenu name={userName ?? "Admin"} />
           <ThemeToggle />
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#202e25]/65 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-white/65 dark:hover:bg-red-500/10 dark:hover:text-red-400"
-          >
-            <LogOut className="h-4.5 w-4.5" />
-            Log Out
-          </button>
         </div>
       </header>
     </>

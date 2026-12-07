@@ -42,10 +42,45 @@ async function sign(payload: string): Promise<string> {
   return toBase64Url(signature);
 }
 
-export async function createAdminSessionToken(): Promise<string> {
+function encodeField(value: string | undefined): string {
+  return value
+    ? toBase64Url(new TextEncoder().encode(value).buffer as ArrayBuffer)
+    : "";
+}
+
+function decodeField(encoded: string | undefined): string | null {
+  if (!encoded) return null;
+  try {
+    const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+    return new TextDecoder().decode(
+      Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+    );
+  } catch {
+    return null;
+  }
+}
+
+export async function createAdminSessionToken(
+  name?: string,
+  username?: string,
+  role?: string
+): Promise<string> {
   const expiresAt = Date.now() + ADMIN_SESSION_MAX_AGE * 1000;
-  const payload = String(expiresAt);
+  const payload = `${expiresAt}|${encodeField(name)}|${encodeField(username)}|${encodeField(role)}`;
   return `${payload}.${await sign(payload)}`;
+}
+
+export function parseAdminSessionPayload(payload: string): {
+  name: string | null;
+  username: string | null;
+  role: string | null;
+} {
+  const parts = payload.split("|");
+  return {
+    name: decodeField(parts[1]),
+    username: decodeField(parts[2]),
+    role: decodeField(parts[3]),
+  };
 }
 
 export async function verifyAdminSessionToken(
@@ -55,7 +90,7 @@ export async function verifyAdminSessionToken(
   const [payload, signature] = token.split(".");
   if (!payload || !signature) return false;
 
-  const expiresAt = Number(payload);
+  const expiresAt = Number(payload.split("|")[0]);
   if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) return false;
 
   try {

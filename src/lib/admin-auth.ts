@@ -1,27 +1,65 @@
 import { cookies } from "next/headers";
-import bcrypt from "bcryptjs";
-import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/admin-session";
+import {
+  ADMIN_SESSION_COOKIE,
+  parseAdminSessionPayload,
+  verifyAdminSessionToken,
+} from "@/lib/admin-session";
+import { verifyAdminUserCredentials } from "@/lib/admin-users";
 
 export { ADMIN_SESSION_COOKIE };
 
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`Missing required environment variable: ${name}`);
-  return value;
+export type AdminIdentity = {
+  name: string;
+  username: string | null;
+  role: "master" | "admin";
+};
+
+/** Returns the identity of the authenticated admin, or null. Only users
+ *  in the admin_users table can sign in. */
+export async function authenticateAdmin(
+  username: string,
+  password: string
+): Promise<AdminIdentity | null> {
+  try {
+    const dbUser = await verifyAdminUserCredentials(username, password);
+    if (!dbUser) return null;
+    return {
+      name: dbUser.name,
+      username: username.trim().toLowerCase(),
+      role: dbUser.role,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function verifyAdminCredentials(
   username: string,
   password: string
 ): Promise<boolean> {
-  const expectedUsername = requireEnv("ADMIN_USERNAME");
-  const passwordHash = requireEnv("ADMIN_PASSWORD_HASH");
+  return (await authenticateAdmin(username, password)) !== null;
+}
 
-  // Always run the (constant-time) hash comparison, even on a username
-  // mismatch, so a wrong username doesn't respond noticeably faster than a
-  // wrong password and leak which one was incorrect via timing.
-  const passwordMatches = await bcrypt.compare(password, passwordHash);
-  return username === expectedUsername && passwordMatches;
+/** The display name and username of the currently signed-in admin, if any. */
+export async function getAdminSessionUser(): Promise<{
+  name: string | null;
+  username: string | null;
+  role: "master" | "admin" | null;
+} | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
+  if (!(await verifyAdminSessionToken(token))) return null;
+  const parsed = parseAdminSessionPayload(token!.split(".")[0]);
+  return {
+    name: parsed.name,
+    username: parsed.username,
+    role: parsed.role === "master" || parsed.role === "admin" ? parsed.role : null,
+  };
+}
+
+/** The display name of the currently signed-in admin, if any. */
+export async function getAdminSessionName(): Promise<string | null> {
+  return (await getAdminSessionUser())?.name ?? null;
 }
 
 export async function isAdminAuthenticated(): Promise<boolean> {

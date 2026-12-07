@@ -105,3 +105,20 @@ INSERT INTO product_stock (product_slug, variant_label, in_stock) VALUES
   ('kindling', '4kg Kindling Nets', true),
   ('kindling', 'Firelighters', true)
 ON CONFLICT (product_slug, variant_label) DO NOTHING;
+
+-- Admin dashboard users. Passwords are stored as bcrypt hashes. The
+-- env-based ADMIN_USERNAME/ADMIN_PASSWORD_HASH credentials continue to
+-- work alongside any users created here.
+CREATE TABLE IF NOT EXISTS admin_users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  username TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 'master' manages other users and cannot be deleted; 'admin' is a
+-- general dashboard user.
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'admin'
+  CHECK (role IN ('master', 'admin'));
+UPDATE admin_users SET role = 'master' WHERE username = 'support@wearelynks.com';

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { verifyAdminCredentials } from "@/lib/admin-auth";
+import { authenticateAdmin } from "@/lib/admin-auth";
 import {
   ADMIN_SESSION_COOKIE,
   ADMIN_SESSION_MAX_AGE,
@@ -16,7 +16,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  if (!(await verifyAdminCredentials(username, password))) {
+  const identity = await authenticateAdmin(username, password);
+  if (!identity) {
     // Small fixed delay to slow down naive brute-force attempts.
     await new Promise((resolve) => setTimeout(resolve, 400));
     return NextResponse.json(
@@ -26,13 +27,17 @@ export async function POST(request: NextRequest) {
   }
 
   const cookieStore = await cookies();
-  cookieStore.set(ADMIN_SESSION_COOKIE, await createAdminSessionToken(), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: ADMIN_SESSION_MAX_AGE,
-  });
+  cookieStore.set(
+    ADMIN_SESSION_COOKIE,
+    await createAdminSessionToken(identity.name, identity.username ?? undefined, identity.role),
+    {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: ADMIN_SESSION_MAX_AGE,
+    }
+  );
 
   return NextResponse.json({ success: true });
 }

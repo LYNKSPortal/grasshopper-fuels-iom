@@ -82,7 +82,7 @@ export function OrderStatusSelect({
           aria-label="Change order status"
           onChange={(e) => handleSelectChange(e.target.value as OrderStatus)}
           className={cn(
-            "cursor-pointer appearance-none rounded-full border px-3 py-1.5 pr-7 text-xs font-bold outline-none transition-shadow hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#18af8a]/50 disabled:cursor-not-allowed disabled:opacity-60",
+            "cursor-pointer appearance-none rounded-full border px-3 py-2.5 pr-8 text-sm font-bold outline-none sm:py-1.5 sm:pr-7 sm:text-xs transition-shadow hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#18af8a]/50 disabled:cursor-not-allowed disabled:opacity-60",
             statusStyles[current]
           )}
         >

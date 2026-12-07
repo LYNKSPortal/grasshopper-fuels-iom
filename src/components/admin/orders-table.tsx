@@ -133,26 +133,32 @@ export function OrdersTable({
                 Click the coloured status badge in the top right of each card —
                 the one with the ▾ arrow — then choose the next stage:
               </p>
-              <ol className="my-4 list-decimal space-y-2 pl-5 text-[#202e25]/70 dark:text-white/70">
-                <li>
+              <div className="my-4 space-y-3">
+                <div>
                   <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
                     Payment has been made
-                  </span>{" "}
-                  — order received and paid, awaiting action from you
-                </li>
-                <li>
+                  </span>
+                  <p className="mt-0.5 text-[#202e25]/70 dark:text-white/70">
+                    Order received and paid, awaiting action from you
+                  </p>
+                </div>
+                <div>
                   <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400">
                     Order is on its way
-                  </span>{" "}
-                  — being arranged / out for delivery with Lewis
-                </li>
-                <li>
+                  </span>
+                  <p className="mt-0.5 text-[#202e25]/70 dark:text-white/70">
+                    Being arranged / out for delivery with Lewis
+                  </p>
+                </div>
+                <div>
                   <span className="inline-flex items-center rounded-full border border-[#63cd26]/30 bg-[#63cd26]/10 px-2.5 py-0.5 text-xs font-bold text-[#3f8a12] dark:text-[#8fe94f]">
                     Order is complete
-                  </span>{" "}
-                  — delivered and finished and moves to the Completed tab
-                </li>
-              </ol>
+                  </span>
+                  <p className="mt-0.5 text-[#202e25]/70 dark:text-white/70">
+                    Delivered and finished — moves to the Completed tab
+                  </p>
+                </div>
+              </div>
               <p className="mt-2 text-[#202e25]/60 dark:text-white/60">
                 After choosing a status you can add a note, then pick{" "}
                 <span className="font-semibold">Just Confirm</span> or{" "}
@@ -165,9 +171,14 @@ export function OrdersTable({
               {orders.map((order) => (
                 <div
                   key={order.id}
-                  className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#1c2225] sm:p-5"
+                  className="overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm dark:border-white/10 dark:bg-[#1c2225]"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  {/* Mobile: full-width status tab across the top */}
+                  <div className="sm:hidden [&>div]:block [&>div]:w-full [&_select]:w-full [&_select]:rounded-none [&_select]:border-0 [&_select]:px-4 [&_select]:py-3 [&_select]:pr-10 [&_select]:text-center [&_select]:text-sm">
+                    <OrderStatusSelect orderId={order.id} status={order.status} />
+                  </div>
+
+                  <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
                     <div className="min-w-0">
                       <p className="truncate font-bold text-[#202e25] dark:text-white">
                         {order.firstName} {order.lastName}
@@ -188,7 +199,9 @@ export function OrdersTable({
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
-                      <OrderStatusSelect orderId={order.id} status={order.status} />
+                      <div className="hidden sm:block">
+                        <OrderStatusSelect orderId={order.id} status={order.status} />
+                      </div>
                       <DeleteOrderButton
                         orderId={order.id}
                         customerName={`${order.firstName} ${order.lastName}`}
@@ -196,7 +209,7 @@ export function OrdersTable({
                     </div>
                   </div>
 
-                  <dl className="mt-3 space-y-2.5 border-t border-black/5 pt-3 text-sm dark:border-white/10">
+                  <dl className="space-y-2.5 border-t border-black/5 px-4 pb-4 pt-3 text-sm dark:border-white/10 sm:px-5 sm:pb-5">
                     <MobileField label="Email">
                       <a
                         href={`mailto:${order.email}`}
