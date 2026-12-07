@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { authenticateAdmin } from "@/lib/admin-auth";
+import { logAdminLogin } from "@/lib/admin-users";
 import {
   ADMIN_SESSION_COOKIE,
   ADMIN_SESSION_MAX_AGE,
@@ -16,7 +17,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    request.headers.get("x-real-ip") ??
+    undefined;
+  const userAgent = request.headers.get("user-agent") ?? undefined;
+
   const identity = await authenticateAdmin(username, password);
+  try {
+    await logAdminLogin(username, !!identity, ip, userAgent);
+  } catch {
+    // Logging must never block a sign-in attempt.
+  }
   if (!identity) {
     // Small fixed delay to slow down naive brute-force attempts.
     await new Promise((resolve) => setTimeout(resolve, 400));

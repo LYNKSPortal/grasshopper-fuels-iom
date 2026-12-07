@@ -80,6 +80,18 @@ export async function deleteAdminUser(id: string): Promise<boolean> {
   return (result.rowCount ?? 0) > 0;
 }
 
+export async function logAdminLogin(
+  username: string,
+  success: boolean,
+  ip?: string,
+  userAgent?: string
+): Promise<void> {
+  await query(
+    "INSERT INTO admin_login_log (username, success, ip, user_agent) VALUES ($1, $2, $3, $4)",
+    [username.trim().toLowerCase(), success, ip ?? null, userAgent ?? null]
+  );
+}
+
 export async function adminUserExists(username: string): Promise<boolean> {
   const result = await query(
     "SELECT 1 FROM admin_users WHERE username = $1",

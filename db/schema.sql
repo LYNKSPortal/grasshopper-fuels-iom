@@ -122,3 +122,16 @@ CREATE TABLE IF NOT EXISTS admin_users (
 ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'admin'
   CHECK (role IN ('master', 'admin'));
 UPDATE admin_users SET role = 'master' WHERE username = 'support@wearelynks.com';
+
+-- Audit trail of admin sign-in attempts (success and failure).
+CREATE TABLE IF NOT EXISTS admin_login_log (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  username TEXT NOT NULL,
+  success BOOLEAN NOT NULL,
+  ip TEXT,
+  user_agent TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS admin_login_log_created_at_idx
+  ON admin_login_log (created_at DESC);
