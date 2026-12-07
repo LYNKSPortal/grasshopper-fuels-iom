@@ -11,19 +11,19 @@ const statusEmailTypes: Record<OrderStatus, EmailType> = {
 
 const statusCopy: Record<OrderStatus, { subject: string; heading: string; body: string }> = {
   pending: {
-    subject: "We've received your order",
-    heading: "Order Received",
-    body: "Thanks for your order! We've received it and it's awaiting review. We'll be in touch shortly to confirm availability and delivery details.",
+    subject: "We've received your payment",
+    heading: "Payment Received",
+    body: "Thanks for your order! Your payment has been made and your order is awaiting review. We'll be in touch shortly to confirm availability and delivery details.",
   },
   in_process: {
-    subject: "Your order is being processed",
-    heading: "Order In Process",
-    body: "Good news \u2013 your order is now being processed. We'll be in touch if we need anything further ahead of delivery.",
+    subject: "Your order is on its way",
+    heading: "Order On Its Way",
+    body: "Good news \u2013 your order is on its way. We'll be in touch if we need anything further ahead of delivery.",
   },
   done: {
     subject: "Your order is complete",
     heading: "Order Complete",
-    body: "Your order has been completed. Thank you for choosing Grasshopper Fuels \u2013 we hope you enjoy your delivery!",
+    body: "Your order is complete. Thank you for choosing Grasshopper Fuels \u2013 we hope you enjoy your delivery!",
   },
 };
 

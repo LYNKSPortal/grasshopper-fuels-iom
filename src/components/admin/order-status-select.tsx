@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { orderStatuses, type OrderStatus } from "@/lib/order-types";
 import { Button } from "@/components/ui/button";
@@ -17,15 +17,15 @@ import {
 } from "@/components/ui/dialog";
 
 const statusStyles: Record<OrderStatus, string> = {
-  pending: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30",
-  in_process: "bg-[#18af8a]/10 text-[#18af8a] border-[#18af8a]/30",
+  pending: "bg-red-50 text-red-600 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/30",
+  in_process: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30",
   done: "bg-[#63cd26]/10 text-[#3f8a12] border-[#63cd26]/30 dark:text-[#8fe94f]",
 };
 
 const statusLabels: Record<OrderStatus, string> = {
-  pending: "Pending",
-  in_process: "In Process",
-  done: "Done",
+  pending: "Payment has been made",
+  in_process: "Order is on its way",
+  done: "Order is complete",
 };
 
 export function OrderStatusSelect({
@@ -47,7 +47,7 @@ export function OrderStatusSelect({
     setNote("");
   }
 
-  function confirmStatusChange() {
+  function confirmStatusChange(sendEmail: boolean) {
     if (!pendingStatus) return;
     const newStatus = pendingStatus;
     setPendingStatus(null);
@@ -57,7 +57,7 @@ export function OrderStatusSelect({
       const res = await fetch(`/api/orders/${orderId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus, note }),
+        body: JSON.stringify({ status: newStatus, note, sendEmail }),
       });
       if (res.ok) {
         router.refresh();
@@ -78,9 +78,11 @@ export function OrderStatusSelect({
         <select
           value={current}
           disabled={isPending}
+          title="Change order status"
+          aria-label="Change order status"
           onChange={(e) => handleSelectChange(e.target.value as OrderStatus)}
           className={cn(
-            "cursor-pointer appearance-none rounded-full border px-3 py-1.5 pr-7 text-xs font-bold outline-none disabled:cursor-not-allowed disabled:opacity-60",
+            "cursor-pointer appearance-none rounded-full border px-3 py-1.5 pr-7 text-xs font-bold outline-none transition-shadow hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#18af8a]/50 disabled:cursor-not-allowed disabled:opacity-60",
             statusStyles[current]
           )}
         >
@@ -90,8 +92,10 @@ export function OrderStatusSelect({
             </option>
           ))}
         </select>
-        {isPending && (
+        {isPending ? (
           <Loader2 className="pointer-events-none absolute right-2 h-3 w-3 animate-spin" />
+        ) : (
+          <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 opacity-60" />
         )}
       </div>
 
@@ -109,7 +113,8 @@ export function OrderStatusSelect({
             </DialogTitle>
             <DialogDescription>
               Leave a note for this order. This will be saved to the
-              customer&apos;s order history.
+              customer&apos;s order history. Choose whether to also email the
+              customer about this update.
             </DialogDescription>
           </DialogHeader>
 
@@ -119,14 +124,32 @@ export function OrderStatusSelect({
             onChange={(e) => setNote(e.target.value)}
             placeholder="e.g. Order confirmed, delivery scheduled for Thursday."
             rows={4}
+            className="mt-4 min-h-[300px]"
           />
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={cancelStatusChange}>
+          <DialogFooter className="flex-col gap-2 sm:flex-col sm:justify-stretch">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={cancelStatusChange}
+            >
               Cancel
             </Button>
-            <Button type="button" onClick={confirmStatusChange}>
-              Submit
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => confirmStatusChange(false)}
+            >
+              Just Confirm
+            </Button>
+            <Button
+              type="button"
+              className="w-full"
+              onClick={() => confirmStatusChange(true)}
+            >
+              Confirm &amp; Email Customer
             </Button>
           </DialogFooter>
         </DialogContent>

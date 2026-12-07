@@ -20,6 +20,7 @@ export async function PATCH(
   const body = await request.json().catch(() => null);
   const status = body?.status as OrderStatus | undefined;
   const note = typeof body?.note === "string" ? body.note : undefined;
+  const sendEmail = body?.sendEmail === true;
 
   if (!status || !validStatuses.includes(status)) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
@@ -31,7 +32,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
-  if (previous && previous.status !== status) {
+  if (sendEmail && previous && previous.status !== status) {
     // Fire-and-forget: a failed/unconfigured email must never block the
     // admin status update itself. waitUntil keeps the send running on
     // Vercel's serverless runtime even after the response has returned.

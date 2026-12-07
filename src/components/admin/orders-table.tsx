@@ -1,54 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, CheckCircle2, Inbox, XCircle } from "lucide-react";
+import { CheckCircle2, Inbox, XCircle } from "lucide-react";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
 import { RefreshPaymentButton } from "@/components/admin/refresh-payment-button";
 import { DeleteOrderButton } from "@/components/admin/delete-order-button";
-import type { SortDirection } from "@/components/admin/sortable-header";
-import type { EmailType, Order } from "@/lib/order-types";
-
-type SortKey =
-  | "date"
-  | "customer"
-  | "email"
-  | "phone"
-  | "order"
-  | "address"
-  | "notes"
-  | "status";
-
-const sortOptions: { value: SortKey; label: string }[] = [
-  { value: "date", label: "Date" },
-  { value: "customer", label: "Customer" },
-  { value: "email", label: "Email" },
-  { value: "phone", label: "Phone" },
-  { value: "order", label: "Order" },
-  { value: "address", label: "Address" },
-  { value: "notes", label: "Notes" },
-  { value: "status", label: "Status" },
-];
-
-function getSortValue(order: Order, key: SortKey): string | number {
-  switch (key) {
-    case "date":
-      return new Date(order.createdAt).getTime();
-    case "customer":
-      return `${order.lastName} ${order.firstName}`.toLowerCase();
-    case "email":
-      return order.email.toLowerCase();
-    case "phone":
-      return order.phone.toLowerCase();
-    case "order":
-      return order.order.toLowerCase();
-    case "address":
-      return order.address.toLowerCase();
-    case "notes":
-      return order.message.toLowerCase();
-    case "status":
-      return order.status;
-  }
-}
+import { orderStatuses, type EmailType, type Order, type OrderStatus } from "@/lib/order-types";
 
 function splitOrderItems(order: string): string[] {
   return order
@@ -59,8 +15,8 @@ function splitOrderItems(order: string): string[] {
 
 const paymentStatusStyles: Record<Order["paymentStatus"], string> = {
   unpaid: "bg-black/5 text-[#202e25]/50 dark:bg-white/5 dark:text-white/50",
-  pending: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
-  paid: "bg-[#18af8a]/10 text-[#18af8a]",
+  pending: "bg-black/5 text-[#202e25]/60 dark:bg-white/5 dark:text-white/60",
+  paid: "bg-black/5 text-[#202e25]/60 dark:bg-white/5 dark:text-white/60",
   failed: "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400",
   cancelled: "bg-black/5 text-[#202e25]/50 dark:bg-white/5 dark:text-white/50",
 };
@@ -83,11 +39,15 @@ function PaymentBadge({ status }: { status: Order["paymentStatus"] }) {
   );
 }
 
+const statusLabels = Object.fromEntries(
+  orderStatuses.map((s) => [s.value, s.label])
+) as Record<OrderStatus, string>;
+
 const emailTypeLabels: Record<EmailType, string> = {
   confirmation: "Order confirmation",
-  status_pending: "Status update: Pending",
-  status_in_process: "Status update: In Process",
-  status_done: "Status update: Done",
+  status_pending: "Status update: Payment has been made",
+  status_in_process: "Status update: Order is on its way",
+  status_done: "Status update: Order is complete",
 };
 
 function EmailLogList({ logs }: { logs: Order["emailLogs"] }) {
@@ -141,32 +101,6 @@ export function OrdersTable({
   orders: Order[];
   emptyLabel: string;
 }) {
-  const [sortKey, setSortKey] = useState<SortKey>("date");
-  const [sortDir, setSortDir] = useState<SortDirection>("desc");
-
-  function handleSort(key: SortKey) {
-    if (key === sortKey) {
-      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setSortKey(key);
-      setSortDir("asc");
-    }
-  }
-
-  const sortedOrders = useMemo(() => {
-    const copy = [...orders];
-    copy.sort((a, b) => {
-      const aVal = getSortValue(a, sortKey);
-      const bVal = getSortValue(b, sortKey);
-      const result =
-        typeof aVal === "number" && typeof bVal === "number"
-          ? aVal - bVal
-          : String(aVal).localeCompare(String(bVal));
-      return sortDir === "asc" ? result : -result;
-    });
-    return copy;
-  }, [orders, sortKey, sortDir]);
-
   return (
     <section>
       {(title || description) && (
@@ -180,7 +114,7 @@ export function OrdersTable({
         </div>
       )}
 
-      {sortedOrders.length === 0 ? (
+      {orders.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-3xl border border-dashed border-black/10 bg-white py-14 text-center dark:border-white/15 dark:bg-[#1c2225]">
           <Inbox className="h-8 w-8 text-[#202e25]/25 dark:text-white/25" />
           <p className="text-sm font-semibold text-[#202e25]/55 dark:text-white/55">
@@ -189,37 +123,46 @@ export function OrdersTable({
         </div>
       ) : (
         <>
-          {/* Sort control + card grid */}
+          {/* Instructions + card grid */}
           <div>
-            <div className="mb-3 flex items-center gap-2">
-              <select
-                value={sortKey}
-                onChange={(e) => setSortKey(e.target.value as SortKey)}
-                aria-label="Sort orders by"
-                className="h-10 flex-1 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold sm:max-w-xs text-[#202e25] dark:border-white/15 dark:bg-[#1c2225] dark:text-white"
-              >
-                {sortOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    Sort by {o.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
-                aria-label="Toggle sort direction"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black/10 bg-white text-[#202e25]/60 active:bg-[#f7faf9] dark:border-white/15 dark:bg-[#1c2225] dark:text-white/60 dark:active:bg-white/5"
-              >
-                {sortDir === "asc" ? (
-                  <ArrowUp className="h-4 w-4" />
-                ) : (
-                  <ArrowDown className="h-4 w-4" />
-                )}
-              </button>
+            <div className="mb-4 rounded-2xl border border-black/5 bg-white p-4 text-sm shadow-sm dark:border-white/10 dark:bg-[#1c2225]">
+              <p className="font-bold text-[#202e25] dark:text-white">
+                How to update an order
+              </p>
+              <p className="mt-1 text-[#202e25]/70 dark:text-white/70">
+                Click the coloured status badge in the top right of each card —
+                the one with the ▾ arrow — then choose the next stage:
+              </p>
+              <ol className="my-4 list-decimal space-y-2 pl-5 text-[#202e25]/70 dark:text-white/70">
+                <li>
+                  <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+                    Payment has been made
+                  </span>{" "}
+                  — order received and paid, awaiting action from you
+                </li>
+                <li>
+                  <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400">
+                    Order is on its way
+                  </span>{" "}
+                  — being arranged / out for delivery with Lewis
+                </li>
+                <li>
+                  <span className="inline-flex items-center rounded-full border border-[#63cd26]/30 bg-[#63cd26]/10 px-2.5 py-0.5 text-xs font-bold text-[#3f8a12] dark:text-[#8fe94f]">
+                    Order is complete
+                  </span>{" "}
+                  — delivered and finished and moves to the Completed tab
+                </li>
+              </ol>
+              <p className="mt-2 text-[#202e25]/60 dark:text-white/60">
+                After choosing a status you can add a note, then pick{" "}
+                <span className="font-semibold">Just Confirm</span> or{" "}
+                <span className="font-semibold">Confirm &amp; Email Customer</span>{" "}
+                to notify the customer.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
-              {sortedOrders.map((order) => (
+              {orders.map((order) => (
                 <div
                   key={order.id}
                   className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#1c2225] sm:p-5"
@@ -287,7 +230,7 @@ export function OrdersTable({
                             {order.statusNotes.map((sn) => (
                               <div key={sn.id} className="text-xs">
                                 <span className="font-bold text-[#202e25]/70 dark:text-white/70">
-                                  {sn.status.replace("_", " ")}:
+                                  {statusLabels[sn.status]}:
                                 </span>{" "}
                                 <span className="text-[#202e25]/60 dark:text-white/60">{sn.note}</span>
                               </div>
