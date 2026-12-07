@@ -39,6 +39,12 @@ function PaymentBadge({ status }: { status: Order["paymentStatus"] }) {
   );
 }
 
+const statusBadgeStyles: Record<OrderStatus, string> = {
+  pending: "border-red-200 bg-red-50 text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400",
+  in_process: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400",
+  done: "border-[#63cd26]/30 bg-[#63cd26]/10 text-[#3f8a12] dark:text-[#8fe94f]",
+};
+
 const statusLabels = Object.fromEntries(
   orderStatuses.map((s) => [s.value, s.label])
 ) as Record<OrderStatus, string>;
@@ -94,13 +100,32 @@ export function OrdersTable({
   title,
   description,
   orders,
+  statsOrders,
+  summaryStatuses,
   emptyLabel,
 }: {
   title?: string;
   description?: string;
   orders: Order[];
+  statsOrders?: Order[];
+  summaryStatuses?: OrderStatus[];
   emptyLabel: string;
 }) {
+  const stats = statsOrders ?? orders;
+  const paidOrders = stats.filter((o) => o.paymentStatus === "paid");
+  const totalTaken = paidOrders.reduce(
+    (sum, o) => sum + (Number(o.amountToCollect) || 0),
+    0
+  );
+  const presentStatuses = new Set(stats.map((o) => o.status));
+  const shownStatuses = summaryStatuses ?? [...presentStatuses];
+  const statusCounts = orderStatuses
+    .filter((s) => shownStatuses.includes(s.value))
+    .map((s) => ({
+      ...s,
+      count: stats.filter((o) => o.status === s.value).length,
+    }));
+
   return (
     <section>
       {(title || description) && (
@@ -125,46 +150,86 @@ export function OrdersTable({
         <>
           {/* Instructions + card grid */}
           <div>
-            <div className="mb-4 rounded-2xl border border-black/5 bg-white p-4 text-sm shadow-sm dark:border-white/10 dark:bg-[#1c2225]">
-              <p className="font-bold text-[#202e25] dark:text-white">
-                How to update an order
-              </p>
-              <p className="mt-1 text-[#202e25]/70 dark:text-white/70">
-                Click the coloured status badge in the top right of each card —
-                the one with the ▾ arrow — then choose the next stage:
-              </p>
-              <div className="my-4 space-y-3">
-                <div>
-                  <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
-                    Payment has been made
-                  </span>
-                  <p className="mt-0.5 text-[#202e25]/70 dark:text-white/70">
-                    Order received and paid, awaiting action from you
-                  </p>
+            <div className="mb-4 grid gap-4 rounded-2xl border border-black/5 bg-white p-4 text-sm shadow-sm dark:border-white/10 dark:bg-[#1c2225] sm:p-5 lg:grid-cols-2 lg:gap-8">
+              <div>
+                <p className="font-bold text-[#202e25] dark:text-white">
+                  How to update an order
+                </p>
+                <p className="mt-1 text-[#202e25]/70 dark:text-white/70">
+                  Click the coloured status badge in the top right of each card —
+                  the one with the ▾ arrow — then choose the next stage:
+                </p>
+                <div className="my-4 space-y-3">
+                  <div>
+                    <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+                      Payment has been made
+                    </span>
+                    <p className="mt-0.5 text-[#202e25]/70 dark:text-white/70">
+                      Order received and paid, awaiting action from you
+                    </p>
+                  </div>
+                  <div>
+                    <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400">
+                      Order is on its way
+                    </span>
+                    <p className="mt-0.5 text-[#202e25]/70 dark:text-white/70">
+                      Being arranged / out for delivery with Lewis
+                    </p>
+                  </div>
+                  <div>
+                    <span className="inline-flex items-center rounded-full border border-[#63cd26]/30 bg-[#63cd26]/10 px-2.5 py-0.5 text-xs font-bold text-[#3f8a12] dark:text-[#8fe94f]">
+                      Order is complete
+                    </span>
+                    <p className="mt-0.5 text-[#202e25]/70 dark:text-white/70">
+                      Delivered and finished — moves to the Completed tab
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400">
-                    Order is on its way
-                  </span>
-                  <p className="mt-0.5 text-[#202e25]/70 dark:text-white/70">
-                    Being arranged / out for delivery with Lewis
-                  </p>
+                <p className="mt-2 text-[#202e25]/60 dark:text-white/60">
+                  After choosing a status you can add a note, then pick{" "}
+                  <span className="font-semibold">Just Confirm</span> or{" "}
+                  <span className="font-semibold">Confirm &amp; Email Customer</span>{" "}
+                  to notify the customer.
+                </p>
+              </div>
+
+              <div className="border-t border-black/5 pt-4 dark:border-white/10 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                <p className="font-bold text-[#202e25] dark:text-white">
+                  Order summary
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="rounded-xl bg-black/[0.03] p-3 dark:bg-white/5">
+                    <p className="text-2xl font-extrabold text-[#202e25] dark:text-white">
+                      £{totalTaken.toFixed(2)}
+                    </p>
+                    <p className="text-xs font-semibold text-[#202e25]/50 dark:text-white/50">
+                      Total taken ({paidOrders.length} paid)
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-black/[0.03] p-3 dark:bg-white/5">
+                    <p className="text-2xl font-extrabold text-[#202e25] dark:text-white">
+                      {stats.length}
+                    </p>
+                    <p className="text-xs font-semibold text-[#202e25]/50 dark:text-white/50">
+                      Total orders
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <span className="inline-flex items-center rounded-full border border-[#63cd26]/30 bg-[#63cd26]/10 px-2.5 py-0.5 text-xs font-bold text-[#3f8a12] dark:text-[#8fe94f]">
-                    Order is complete
-                  </span>
-                  <p className="mt-0.5 text-[#202e25]/70 dark:text-white/70">
-                    Delivered and finished — moves to the Completed tab
-                  </p>
+                <div className="mt-3 space-y-2">
+                  {statusCounts.map((s) => (
+                    <div key={s.value} className="flex items-center justify-between">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${statusBadgeStyles[s.value]}`}
+                      >
+                        {s.label}
+                      </span>
+                      <span className="text-sm font-extrabold text-[#202e25] dark:text-white">
+                        {s.count}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
-              <p className="mt-2 text-[#202e25]/60 dark:text-white/60">
-                After choosing a status you can add a note, then pick{" "}
-                <span className="font-semibold">Just Confirm</span> or{" "}
-                <span className="font-semibold">Confirm &amp; Email Customer</span>{" "}
-                to notify the customer.
-              </p>
             </div>
 
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">

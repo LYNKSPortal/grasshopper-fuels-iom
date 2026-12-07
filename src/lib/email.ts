@@ -34,24 +34,31 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;");
 }
 
-function renderShell(heading: string, bodyHtml: string): string {
+function renderShell(heading: string, bodyHtml: string, showContactFooter = true): string {
   return `
-    <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; color: #202e25;">
-      <div style="background-color: #202e25; padding: 24px; text-align: center; border-radius: 12px 12px 0 0;">
-        <span style="color: #ffffff; font-size: 20px; font-weight: bold;">${siteConfig.name}</span>
+    <div style="font-family: Arial, Helvetica, sans-serif; background-color: #f7faf9; padding: 24px 12px; color: #202e25;">
+      <div style="max-width: 800px; margin: 0 auto;">
+      <div style="background-color: #ffffff; padding: 20px 24px; text-align: center; border: 1px solid #e5e7eb; border-bottom: none; border-radius: 12px 12px 0 0;">
+        <img src="https://www.grasshopperfuels.com/logo.png" alt="${siteConfig.name}" width="220" style="display: inline-block; max-width: 220px; height: auto;" />
       </div>
-      <div style="border: 1px solid #e5e7eb; border-top: none; padding: 28px; border-radius: 0 0 12px 12px;">
-        <h1 style="font-size: 20px; margin: 0 0 12px;">${heading}</h1>
+      <div style="height: 4px; background-color: #18af8a;"></div>
+      <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-top: none; padding: 28px; border-radius: 0 0 12px 12px;">
+        <h1 style="font-size: 20px; margin: 0 0 12px; color: #202e25;">${heading}</h1>
         ${bodyHtml}
-        <p style="font-size: 13px; color: #6b7280; margin-top: 24px;">
+        ${
+          showContactFooter
+            ? `<p style="font-size: 13px; color: #6b7280; margin-top: 24px;">
           Questions? Just reply to this email or contact us at
-          <a href="mailto:${siteConfig.contact.emailPlaceholder}" style="color: #18af8a;">${siteConfig.contact.emailPlaceholder}</a>
+          <a href="mailto:info@grasshopperfuels.com" style="color: #18af8a;">info@grasshopperfuels.com</a>
           or ${siteConfig.contact.phonePlaceholder}.
-        </p>
+        </p>`
+            : ""
+        }
       </div>
       <p style="text-align: center; font-size: 11px; color: #9ca3af; margin-top: 16px;">
         ${siteConfig.legalName} &middot; ${siteConfig.contact.addressPlaceholder}
       </p>
+      </div>
     </div>
   `;
 }
@@ -64,7 +71,7 @@ function renderStatusEmailHtml(order: Order, status: OrderStatus, note?: string)
       <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 20px;">
         Hi ${escapeHtml(order.firstName)}, ${copy.body}
       </p>
-      <div style="background-color: #f7faf9; border-radius: 8px; padding: 16px; font-size: 13px; color: #374151;">
+      <div style="background-color: #f7faf9; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; font-size: 13px; color: #374151;">
         <p style="margin: 0 0 6px;"><strong>Order:</strong> ${escapeHtml(order.order)}</p>
         <p style="margin: 0;"><strong>Status:</strong> ${copy.heading}</p>
       </div>
@@ -80,26 +87,57 @@ function renderStatusEmailHtml(order: Order, status: OrderStatus, note?: string)
 }
 
 function renderConfirmationEmailHtml(order: Order): string {
+  const paid = order.paymentStatus === "paid";
   return renderShell(
-    "Order Received",
+    "Thank you for your order!",
     `
       <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 20px;">
-        Hi ${escapeHtml(order.firstName)}, thanks for your order! We've received it${
-          order.paymentStatus === "paid" ? " and your payment" : ""
-        } successfully. <strong>Someone from our team will be in touch within 48 hours</strong> to confirm availability and your delivery details.
+        Hi ${escapeHtml(order.firstName)},
       </p>
-      <div style="background-color: #f7faf9; border-radius: 8px; padding: 16px; font-size: 13px; color: #374151;">
-        <p style="margin: 0 0 6px;"><strong>Order:</strong> ${escapeHtml(order.order)}</p>
-        <p style="margin: 0 0 6px;"><strong>Delivery address:</strong> ${escapeHtml(order.address)}</p>
+      <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 20px;">
+        Thank you for choosing ${siteConfig.name}. We're pleased to confirm that your order has been successfully received${
+          paid ? " and your payment has been processed" : ""
+        }.
+      </p>
+      <h2 style="font-size: 15px; margin: 24px 0 8px; color: #202e25;">Your order summary</h2>
+      <div style="background-color: #f7faf9; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; font-size: 13px; color: #374151;">
+        <p style="margin: 0 0 6px;"><strong>Product:</strong> ${escapeHtml(order.order)}</p>
+        <p style="margin: 0 0 6px;"><strong>Delivery address:</strong><br />${escapeHtml(
+          order.address
+        ).replace(/,/g, "<br />")}</p>
         ${
           order.amountToCollect
-            ? `<p style="margin: 0;"><strong>Total:</strong> \u00a3${escapeHtml(order.amountToCollect)}${
-                order.paymentStatus === "paid" ? " (paid)" : ""
-              }</p>`
+            ? `<p style="margin: 0 0 6px;"><strong>${paid ? "Total paid" : "Total"}:</strong> \u00a3${escapeHtml(order.amountToCollect)}</p>`
             : ""
         }
+        <p style="margin: 0;"><strong>Payment status:</strong> ${paid ? "Paid in full" : "Payment pending"}</p>
       </div>
-    `
+      <h2 style="font-size: 15px; margin: 24px 0 8px; color: #202e25;">What happens next?</h2>
+      <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 16px;">
+        Our team will now process your order and arrange your fuel delivery.
+      </p>
+      <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 16px;">
+        We are currently experiencing a high volume of orders, but please rest assured that our team is working hard to deliver your fuel as quickly as possible.
+      </p>
+      <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 20px;">
+        If you have not received an update regarding your delivery within <strong>4 business days</strong>, please get in touch with our team.
+      </p>
+      <h2 style="font-size: 15px; margin: 24px 0 8px; color: #202e25;">Need a helping hand?</h2>
+      <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 8px;">
+        If you have any questions about your order, simply reply to this email or contact us using the details below:
+      </p>
+      <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 20px;">
+        <strong>Email:</strong> <a href="mailto:info@grasshopperfuels.com" style="color: #18af8a;">info@grasshopperfuels.com</a><br />
+        <strong>Telephone &amp; WhatsApp:</strong> <a href="tel:07624378119" style="color: #18af8a;">07624 378119</a>
+      </p>
+      <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 16px;">
+        Thank you for your patience and for choosing ${siteConfig.name}. We appreciate your business.
+      </p>
+      <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0;">
+        Kind regards,<br /><strong>The ${siteConfig.name} Team</strong>
+      </p>
+    `,
+    false
   );
 }
 
@@ -136,6 +174,7 @@ async function sendAndLog(params: {
     const { data, error } = await resend.emails.send({
       from,
       to: params.to,
+      replyTo: "info@grasshopperfuels.com",
       subject: params.subject,
       html: params.html,
     });
@@ -184,7 +223,7 @@ export async function sendOrderConfirmationEmail(order: Order): Promise<void> {
     orderId: order.id,
     emailType: "confirmation",
     to: order.email,
-    subject: `Order Received \u2013 ${siteConfig.name}`,
+    subject: `Thank you for your order \u2013 ${siteConfig.name}`,
     html: renderConfirmationEmailHtml(order),
   });
 }
