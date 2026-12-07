@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, CheckCircle2, Inbox, XCircle } from "lucide-react";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
 import { RefreshPaymentButton } from "@/components/admin/refresh-payment-button";
 import { DeleteOrderButton } from "@/components/admin/delete-order-button";
-import { SortableHeader, type SortDirection } from "@/components/admin/sortable-header";
+import type { SortDirection } from "@/components/admin/sortable-header";
 import type { EmailType, Order } from "@/lib/order-types";
 
 type SortKey =
@@ -136,8 +136,8 @@ export function OrdersTable({
   orders,
   emptyLabel,
 }: {
-  title: string;
-  description: string;
+  title?: string;
+  description?: string;
   orders: Order[];
   emptyLabel: string;
 }) {
@@ -169,10 +169,16 @@ export function OrdersTable({
 
   return (
     <section>
-      <div className="mb-4">
-        <h2 className="text-lg font-extrabold text-[#202e25] dark:text-white">{title}</h2>
-        <p className="text-sm text-[#202e25]/55 dark:text-white/55">{description}</p>
-      </div>
+      {(title || description) && (
+        <div className="mb-4">
+          {title && (
+            <h2 className="text-lg font-extrabold text-[#202e25] dark:text-white">{title}</h2>
+          )}
+          {description && (
+            <p className="text-sm text-[#202e25]/55 dark:text-white/55">{description}</p>
+          )}
+        </div>
+      )}
 
       {sortedOrders.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-3xl border border-dashed border-black/10 bg-white py-14 text-center dark:border-white/15 dark:bg-[#1c2225]">
@@ -183,14 +189,14 @@ export function OrdersTable({
         </div>
       ) : (
         <>
-          {/* Mobile: sort control + stacked cards */}
-          <div className="sm:hidden">
+          {/* Sort control + card grid */}
+          <div>
             <div className="mb-3 flex items-center gap-2">
               <select
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as SortKey)}
                 aria-label="Sort orders by"
-                className="h-10 flex-1 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-[#202e25] dark:border-white/15 dark:bg-[#1c2225] dark:text-white"
+                className="h-10 flex-1 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold sm:max-w-xs text-[#202e25] dark:border-white/15 dark:bg-[#1c2225] dark:text-white"
               >
                 {sortOptions.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -212,11 +218,11 @@ export function OrdersTable({
               </button>
             </div>
 
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
               {sortedOrders.map((order) => (
                 <div
                   key={order.id}
-                  className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#1c2225]"
+                  className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#1c2225] sm:p-5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -294,89 +300,6 @@ export function OrdersTable({
                   </dl>
                 </div>
               ))}
-            </div>
-          </div>
-
-          {/* Desktop/tablet: full table */}
-          <div className="hidden overflow-hidden rounded-3xl border border-black/5 bg-white shadow-sm dark:border-white/10 dark:bg-[#1c2225] sm:block">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-black/5 bg-[#f7faf9] text-xs font-bold text-[#202e25]/50 dark:border-white/10 dark:bg-[#14191a] dark:text-white/50">
-                    <SortableHeader label="Date" sortKey="date" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                    <SortableHeader label="Customer" sortKey="customer" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                    <SortableHeader label="Email" sortKey="email" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                    <SortableHeader label="Phone" sortKey="phone" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                    <SortableHeader label="Order" sortKey="order" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                    <SortableHeader label="Address" sortKey="address" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                    <SortableHeader label="Notes" sortKey="notes" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                    <th className="px-6 py-3">Payment</th>
-                    <SortableHeader label="Status" sortKey="status" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/5 dark:divide-white/10">
-                  {sortedOrders.map((order) => (
-                    <tr key={order.id} className="align-top">
-                      <td className="whitespace-nowrap px-6 py-4 text-xs font-medium text-[#202e25]/60 dark:text-white/60">
-                        {formatDate(order.createdAt)}
-                      </td>
-                      <td className="px-6 py-4 font-semibold text-[#202e25] dark:text-white">
-                        {order.firstName} {order.lastName}
-                      </td>
-                      <td className="px-6 py-4 text-[#202e25]/70 dark:text-white/70">{order.email}</td>
-                      <td className="px-6 py-4 text-[#202e25]/70 dark:text-white/70">{order.phone}</td>
-                      <td className="max-w-xs px-6 py-4 text-[#202e25]/70 dark:text-white/70">
-                        <div className="flex flex-col gap-1">
-                          {splitOrderItems(order.order).map((item, i) => (
-                            <div key={i}>{item}</div>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="max-w-xs px-6 py-4 text-[#202e25]/70 dark:text-white/70">
-                        {order.address}
-                      </td>
-                      <td className="max-w-xs px-6 py-4 text-[#202e25]/70 dark:text-white/70">
-                        <div>{order.message}</div>
-                        {order.statusNotes.length > 0 && (
-                          <div className="mt-2 space-y-1.5 border-t border-black/5 pt-2 dark:border-white/10">
-                            {order.statusNotes.map((sn) => (
-                              <div key={sn.id} className="text-xs">
-                                <span className="font-bold text-[#202e25]/70 dark:text-white/70">
-                                  {sn.status.replace("_", " ")}:
-                                </span>{" "}
-                                <span className="text-[#202e25]/60 dark:text-white/60">{sn.note}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                        <EmailLogList logs={order.emailLogs} />
-                      </td>
-                      <td className="px-6 py-4">
-                        <PaymentBadge status={order.paymentStatus} />
-                        {order.amountToCollect && (
-                          <div className="mt-1 text-xs font-semibold text-[#202e25]/60 dark:text-white/60">
-                            £{order.amountToCollect}
-                          </div>
-                        )}
-                        {order.paymentJobReference && order.paymentStatus !== "paid" && (
-                          <div className="mt-1">
-                            <RefreshPaymentButton orderId={order.id} />
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-1">
-                          <OrderStatusSelect orderId={order.id} status={order.status} />
-                          <DeleteOrderButton
-                            orderId={order.id}
-                            customerName={`${order.firstName} ${order.lastName}`}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           </div>
         </>

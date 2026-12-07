@@ -19,7 +19,7 @@ export default function AdminDashboardLayout({
       {/* Applies the stored/system theme to <html> before first paint, so
           there's no flash of the wrong theme on load. */}
       <script dangerouslySetInnerHTML={{ __html: adminThemeInitScript }} />
-      <div className="min-h-screen bg-[#f7faf9] dark:bg-[#14191a] lg:flex">
+      <div className="min-h-screen bg-[#f7faf9] dark:bg-[#14191a]">
         <AdminSidebar />
         <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
       </div>
