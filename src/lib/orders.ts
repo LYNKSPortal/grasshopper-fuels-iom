@@ -169,7 +169,7 @@ export async function syncPaymentStatus(order: Order): Promise<Order> {
 
 export async function getOrders(): Promise<Order[]> {
   const { rows: orderRows } = await query<OrderRow>(
-    "SELECT * FROM orders ORDER BY created_at DESC"
+    "SELECT * FROM orders WHERE payment_status = 'paid' ORDER BY created_at DESC"
   );
   if (orderRows.length === 0) return [];
 
@@ -253,11 +253,26 @@ export async function updatePaymentStatusByJobReference(
   paymentStatus: PaymentStatus
 ): Promise<Order | null> {
   const { rows } = await query<OrderRow>(
-    `UPDATE orders SET payment_status = $1 WHERE payment_job_reference = $2 RETURNING *`,
+    `UPDATE orders SET payment_status = $1
+     WHERE payment_job_reference = $2 AND payment_status IS DISTINCT FROM $1
+     RETURNING *`,
     [paymentStatus, paymentJobReference]
   );
   if (rows.length === 0) return null;
-  return toOrder(rows[0], []);
+  const order = toOrder(rows[0], []);
+
+  // The order confirmation email only goes out once payment is actually
+  // confirmed - customers whose payment fails or is never completed should
+  // not receive an email implying their order went through. Dynamic import
+  // avoids an import cycle (email.ts imports logOrderEmail from this file).
+  if (paymentStatus === "paid") {
+    const { sendOrderConfirmationEmail } = await import("@/lib/email");
+    sendOrderConfirmationEmail(order).catch((err) =>
+      console.error("Failed to send order confirmation email:", err)
+    );
+  }
+
+  return order;
 }
 
 export async function deleteOrder(id: string): Promise<boolean> {
@@ -321,6 +336,9 @@ export async function getCustomers(): Promise<Customer[]> {
         address: latest.address,
         orders: customerOrders,
         totalOrders: customerOrders.length,
+        totalSpent: customerOrders
+          .filter((o) => o.paymentStatus === "paid")
+          .reduce((sum, o) => sum + (Number(o.amountToCollect) || 0), 0),
         lastOrderDate: latest.createdAt,
       };
     }

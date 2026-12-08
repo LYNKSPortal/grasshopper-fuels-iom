@@ -10,7 +10,7 @@ export default async function AdminOrdersPage() {
     <div className="p-4 sm:p-8">
       <OrdersTable
         orders={orders}
-        summaryStatuses={["pending", "in_process"]}
+        summaryStatuses={["pending"]}
         emptyLabel="No orders"
       />
     </div>

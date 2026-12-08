@@ -10,6 +10,10 @@ const statusLabels = Object.fromEntries(
   orderStatuses.map((s) => [s.value, s.label])
 ) as Record<string, string>;
 
+const legacyStatusLabels: Record<string, string> = {
+  in_process: "Order is on its way",
+};
+
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("en-GB", {
     day: "2-digit",
@@ -95,7 +99,7 @@ export default async function AdminLogsPage() {
                   </span>{" "}
                   &rarr;{" "}
                   <span className="font-bold text-[#18af8a]">
-                    {statusLabels[entry.status] ?? entry.status}
+                    {statusLabels[entry.status] ?? legacyStatusLabels[entry.status] ?? entry.status}
                   </span>
                 </p>
                 {entry.note && (

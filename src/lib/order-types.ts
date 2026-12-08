@@ -67,11 +67,11 @@ export type Customer = {
   address: string;
   orders: Order[];
   totalOrders: number;
+  totalSpent: number;
   lastOrderDate: string;
 };
 
 export const orderStatuses: { value: OrderStatus; label: string }[] = [
   { value: "pending", label: "Payment has been made" },
-  { value: "in_process", label: "Order is on its way" },
   { value: "done", label: "Order is complete" },
 ];

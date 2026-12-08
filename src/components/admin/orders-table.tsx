@@ -169,14 +169,6 @@ export function OrdersTable({
                     </p>
                   </div>
                   <div>
-                    <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400">
-                      Order is on its way
-                    </span>
-                    <p className="mt-0.5 text-[#202e25]/70 dark:text-white/70">
-                      Being arranged / out for delivery with Lewis
-                    </p>
-                  </div>
-                  <div>
                     <span className="inline-flex items-center rounded-full border border-[#63cd26]/30 bg-[#63cd26]/10 px-2.5 py-0.5 text-xs font-bold text-[#3f8a12] dark:text-[#8fe94f]">
                       Order is complete
                     </span>
@@ -308,7 +300,7 @@ export function OrdersTable({
                             {order.statusNotes.map((sn) => (
                               <div key={sn.id} className="text-xs">
                                 <span className="font-bold text-[#202e25]/70 dark:text-white/70">
-                                  {statusLabels[sn.status]}:
+                                  {statusLabels[sn.status] ?? "Order is on its way"}:
                                 </span>{" "}
                                 <span className="text-[#202e25]/60 dark:text-white/60">{sn.note}</span>
                               </div>

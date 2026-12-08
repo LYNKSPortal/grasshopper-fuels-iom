@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, ChevronRight, Users } from "lucide-react";
 import { SortableHeader, type SortDirection } from "@/components/admin/sortable-header";
 import type { Customer } from "@/lib/order-types";
 
-type SortKey = "name" | "email" | "phone" | "address" | "orders" | "lastOrder";
+type SortKey = "name" | "email" | "phone" | "address" | "orders" | "spent" | "lastOrder";
 
 const sortOptions: { value: SortKey; label: string }[] = [
   { value: "name", label: "Name" },
@@ -14,6 +14,7 @@ const sortOptions: { value: SortKey; label: string }[] = [
   { value: "phone", label: "Phone" },
   { value: "address", label: "Address" },
   { value: "orders", label: "Orders" },
+  { value: "spent", label: "Total Spent" },
   { value: "lastOrder", label: "Last Order" },
 ];
 
@@ -29,6 +30,8 @@ function getSortValue(customer: Customer, key: SortKey): string | number {
       return customer.address.toLowerCase();
     case "orders":
       return customer.totalOrders;
+    case "spent":
+      return customer.totalSpent;
     case "lastOrder":
       return new Date(customer.lastOrderDate).getTime();
   }
@@ -128,6 +131,7 @@ export function CustomersTable({ customers }: { customers: Customer[] }) {
                   </p>
                   <p className="text-xs font-medium text-[#202e25]/50 dark:text-white/50">
                     {customer.totalOrders} order{customer.totalOrders === 1 ? "" : "s"} &middot;
+                    £{customer.totalSpent.toFixed(2)} spent &middot;
                     Last {formatDate(customer.lastOrderDate)}
                   </p>
                 </div>
@@ -172,6 +176,7 @@ export function CustomersTable({ customers }: { customers: Customer[] }) {
                 <SortableHeader label="Phone" sortKey="phone" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
                 <SortableHeader label="Address" sortKey="address" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
                 <SortableHeader label="Orders" sortKey="orders" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
+                <SortableHeader label="Total Spent" sortKey="spent" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
                 <SortableHeader label="Last Order" sortKey="lastOrder" activeKey={sortKey} direction={sortDir} onSort={handleSort} />
                 <th className="px-6 py-3" />
               </tr>
@@ -189,6 +194,9 @@ export function CustomersTable({ customers }: { customers: Customer[] }) {
                   </td>
                   <td className="px-6 py-4 text-[#202e25]/70 dark:text-white/70">
                     {customer.totalOrders}
+                  </td>
+                  <td className="whitespace-nowrap px-6 py-4 font-semibold text-[#202e25] dark:text-white">
+                    £{customer.totalSpent.toFixed(2)}
                   </td>
                   <td className="whitespace-nowrap px-6 py-4 text-[#202e25]/70 dark:text-white/70">
                     {formatDate(customer.lastOrderDate)}

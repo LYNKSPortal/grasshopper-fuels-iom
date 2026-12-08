@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { waitUntil } from "@vercel/functions";
 import { createOrder, getOrders } from "@/lib/orders";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { computeOrderTotal, type PricedCartItem } from "@/lib/pricing";
-import { sendOrderConfirmationEmail } from "@/lib/email";
 import { getProductsWithLiveStock } from "@/lib/stock";
 
 export async function GET() {
@@ -75,10 +73,9 @@ export async function POST(request: NextRequest) {
     amountToCollect,
   });
 
-  // Fire-and-forget: a failed/unconfigured email must never block the
-  // customer's order from being created. waitUntil keeps the send running
-  // on Vercel's serverless runtime even after the response has returned.
-  waitUntil(sendOrderConfirmationEmail(order));
-
+  // The customer confirmation email is sent only when the payment is
+  // confirmed as paid - see updatePaymentStatusByJobReference in
+  // src/lib/orders.ts. An order whose payment fails or is abandoned never
+  // produces a confirmation email.
   return NextResponse.json({ order }, { status: 201 });
 }
