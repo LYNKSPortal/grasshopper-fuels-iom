@@ -72,6 +72,18 @@ export async function updateAdminUser(
   return (result.rowCount ?? 0) > 0;
 }
 
+export async function resetAdminUserPassword(
+  id: string,
+  password: string
+): Promise<boolean> {
+  const passwordHash = await bcrypt.hash(password, 10);
+  const result = await query(
+    "UPDATE admin_users SET password_hash = $1 WHERE id = $2",
+    [passwordHash, id]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
 export async function deleteAdminUser(id: string): Promise<boolean> {
   const result = await query(
     "DELETE FROM admin_users WHERE id = $1 AND role <> 'master'",

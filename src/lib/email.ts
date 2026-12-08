@@ -13,7 +13,7 @@ const statusCopy: Record<OrderStatus, { subject: string; heading: string; body: 
   pending: {
     subject: "We've received your payment",
     heading: "Payment Received",
-    body: "Thanks for your order! Your payment has been made and your order is awaiting review. We'll be in touch shortly to confirm availability and delivery details.",
+    body: "Thanks for your order! Your payment has been received and your order is awaiting review. We'll be in touch shortly to confirm availability and delivery details.",
   },
   in_process: {
     subject: "Your order is on its way",

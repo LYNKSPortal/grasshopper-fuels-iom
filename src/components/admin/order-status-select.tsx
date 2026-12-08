@@ -17,13 +17,19 @@ import {
 } from "@/components/ui/dialog";
 
 const statusStyles: Record<OrderStatus, string> = {
-  pending: "bg-red-50 text-red-600 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/30",
+  pending: "bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/30",
   in_process: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30",
   done: "bg-[#63cd26]/10 text-[#3f8a12] border-[#63cd26]/30 dark:text-[#8fe94f]",
 };
 
+const statusIconStyles: Record<OrderStatus, string> = {
+  pending: "text-blue-600 dark:text-blue-300",
+  in_process: "text-amber-700 dark:text-amber-300",
+  done: "text-[#3f8a12] dark:text-[#8fe94f]",
+};
+
 const statusLabels: Record<OrderStatus, string> = {
-  pending: "Payment has been made",
+  pending: "Payment has been received",
   in_process: "Order is on its way",
   done: "Order is complete",
 };
@@ -95,7 +101,12 @@ export function OrderStatusSelect({
         {isPending ? (
           <Loader2 className="pointer-events-none absolute right-2 h-3 w-3 animate-spin" />
         ) : (
-          <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 opacity-60" />
+          <ChevronDown
+            className={cn(
+              "pointer-events-none absolute right-2 h-3.5 w-3.5",
+              statusIconStyles[current]
+            )}
+          />
         )}
       </div>
 

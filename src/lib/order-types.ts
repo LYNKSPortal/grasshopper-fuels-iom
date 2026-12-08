@@ -72,6 +72,6 @@ export type Customer = {
 };
 
 export const orderStatuses: { value: OrderStatus; label: string }[] = [
-  { value: "pending", label: "Payment has been made" },
+  { value: "pending", label: "Payment has been received" },
   { value: "done", label: "Order is complete" },
 ];

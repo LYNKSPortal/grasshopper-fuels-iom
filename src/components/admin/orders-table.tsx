@@ -40,7 +40,7 @@ function PaymentBadge({ status }: { status: Order["paymentStatus"] }) {
 }
 
 const statusBadgeStyles: Record<OrderStatus, string> = {
-  pending: "border-red-200 bg-red-50 text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400",
+  pending: "border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-400",
   in_process: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400",
   done: "border-[#63cd26]/30 bg-[#63cd26]/10 text-[#3f8a12] dark:text-[#8fe94f]",
 };
@@ -51,7 +51,7 @@ const statusLabels = Object.fromEntries(
 
 const emailTypeLabels: Record<EmailType, string> = {
   confirmation: "Order confirmation",
-  status_pending: "Status update: Payment has been made",
+  status_pending: "Status update: Payment has been received",
   status_in_process: "Status update: Order is on its way",
   status_done: "Status update: Order is complete",
 };
@@ -161,8 +161,8 @@ export function OrdersTable({
                 </p>
                 <div className="my-4 space-y-3">
                   <div>
-                    <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
-                      Payment has been made
+                    <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-600 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-400">
+                      Payment has been received
                     </span>
                     <p className="mt-0.5 text-[#202e25]/70 dark:text-white/70">
                       Order received and paid, awaiting action from you
